@@ -33,6 +33,11 @@ LONG_ARMS = ("calibrated", "direct", "adapted", "identical", "same_pilot")
 ACQUISITION_ARMS = ("transfer", "restart_even", "restart_first", "continual")
 
 
+# ---------------------------------------------------------------------------
+# Protocol, deterministic random streams and serialization
+# ---------------------------------------------------------------------------
+
+
 def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -88,11 +93,16 @@ def bound_protocol(smoke=False):
     return protocol
 
 
+# ---------------------------------------------------------------------------
+# Simulator and agent dispatch
+# ---------------------------------------------------------------------------
+
+
 def target_case(entry, slots, regime, protocol, length, stream, deployment=0):
     """Simulator truth is generated here, never passed to calibration."""
     noise, success = protocol["regimes"][regime]
-    generator = rng(entry["seed"], stream, deployment)
-    permutation = generator.permutation(4)
+    random_generator = rng(entry["seed"], stream, deployment)
+    permutation = random_generator.permutation(4)
     if np.array_equal(permutation, np.arange(4)):
         permutation = np.roll(permutation, 1)
     if regime == "identity":
@@ -103,7 +113,7 @@ def target_case(entry, slots, regime, protocol, length, stream, deployment=0):
     if regime == "structured":
         channel = .75 * np.eye(4)[permutation] + .25 * np.eye(4)[np.roll(permutation, 1)]
     probabilities = apply_channel(physical_kernel(entry["layout"], success, slots), channel)
-    tape = generator.random((length, 17))
+    tape = random_generator.random((length, 17))
     return probabilities, tape, channel
 
 
@@ -131,50 +141,55 @@ def run_agent(probabilities, slots, tape, source_log, settings, config, arm,
     """
     started_wall = time.perf_counter_ns()
     started_cpu = time.process_time_ns()
-    fitted = None
+    fitted_channel = None
     pilot_length = 0
-    prior = np.zeros_like(probabilities)
-    pilot = np.empty((0, 3), dtype=np.int64)
+    prior_counts = np.zeros_like(probabilities)
+    pilot_log = np.empty((0, 3), dtype=np.int64)
 
     if arm in TD_ARMS:
-        goals, td_updates, trace = td_rollout(
+        cumulative_goals, dyna_updates, trace = td_rollout(
             probabilities, slots, tape, config["exploration"],
             config["learning_rate"], config["initial_q"], settings["discount"],
             settings["episode_limit"], arm == "dyna",
         )
-        calls = 0
+        planning_calls = 0
     else:
         if arm in ("calibrated", "adapted", "same_pilot", "frozen", "raw"):
             pilot_length = config["pilot"]
-            pilot = collect(probabilities, slots, tape[:pilot_length], settings["episode_limit"])
+            pilot_log = collect(probabilities, slots, tape[:pilot_length], settings["episode_limit"])
             if arm != "same_pilot":
-                prior, fitted = fit_prior(source_log, pilot, slots, config["mass"],
+                prior_counts, fitted_channel = fit_prior(source_log, pilot_log, slots, config["mass"],
                                           align=arm != "raw")
             if arm == "frozen":
                 fixed_calls = 1
         if arm == "informed":
-            prior = probabilities * 1e12
+            prior_counts = probabilities * 1e12
             fixed_calls = 1
         bonus = 0.0 if arm == "informed" else config["bonus"]
-        goals, calls, trace = rollout(
-            probabilities, slots, tape, pilot, prior, config["exploration"],
+        cumulative_goals, planning_calls, trace = rollout(
+            probabilities, slots, tape, pilot_log, prior_counts, config["exploration"],
             bonus, config["interval"], settings["discount"], settings["sweeps"],
             settings["episode_limit"], fixed_calls,
         )
-        td_updates = 0
+        dyna_updates = 0
 
     result = {
-        "goals": int(goals[-1]), "target_steps": len(tape), "pilot_steps": pilot_length,
-        "planning_calls": int(calls), "bellman_sweeps": int(calls * settings["sweeps"]),
-        "bellman_row_updates": int(calls * settings["sweeps"] * len(slots) * 4),
-        "dyna_updates": int(td_updates),
+        "goals": int(cumulative_goals[-1]), "target_steps": len(tape), "pilot_steps": pilot_length,
+        "planning_calls": int(planning_calls), "bellman_sweeps": int(planning_calls * settings["sweeps"]),
+        "bellman_row_updates": int(planning_calls * settings["sweeps"] * len(slots) * 4),
+        "dyna_updates": int(dyna_updates),
         "cpu_ns": time.process_time_ns() - started_cpu,
         "wall_ns": time.perf_counter_ns() - started_wall,
         "configuration": config,
     }
-    if fitted is not None:
-        result["fitted_dominant_actions"] = fitted.argmax(axis=1).tolist()
-    return result, goals, trace
+    if fitted_channel is not None:
+        result["fitted_dominant_actions"] = fitted_channel.argmax(axis=1).tolist()
+    return result, cumulative_goals, trace
+
+
+# ---------------------------------------------------------------------------
+# Development and held-out experiments
+# ---------------------------------------------------------------------------
 
 
 def candidates(stage, protocol, side, selection):
@@ -220,10 +235,10 @@ def sensitivity_rows(side, entry, protocol, selection):
     horizon = settings["horizon"]
     slots = outcome_slots(side)
     candidates_list = list(sensitivity_candidates(protocol, side, selection))
-    maximum = max(budget for _, _, budget in candidates_list)
+    maximum_source_budget = max(budget for _, _, budget in candidates_list)
     source_log = collect(
         physical_kernel(entry["layout"], .8, slots), slots,
-        rng(entry["seed"], 10).random((maximum, 2)), settings["episode_limit"]
+        rng(entry["seed"], 10).random((maximum_source_budget, 2)), settings["episode_limit"]
     )
     rows = []
     for regime in protocol["standard"]:
@@ -231,13 +246,13 @@ def sensitivity_rows(side, entry, protocol, selection):
             entry, slots, regime, protocol, horizon, 100 + list(protocol["regimes"]).index(regime)
         )
         for name, config, budget in candidates_list:
-            result, goals, _ = run_agent(
+            result, cumulative_goals, _ = run_agent(
                 probabilities, slots, tape, source_log[:budget], settings, config, "calibrated"
             )
-            result["goals_at_horizon"] = int(goals[horizon])
+            result["goals_at_horizon"] = int(cumulative_goals[horizon])
             for point in checkpoints(horizon):
                 if point <= horizon:
-                    result[f"goals_{point}"] = int(goals[point])
+                    result[f"goals_{point}"] = int(cumulative_goals[point])
             result["exact_dominant_mapping"] = int(
                 result["fitted_dominant_actions"] == channel.argmax(axis=1).tolist()
             )
@@ -261,40 +276,45 @@ def standard_rows(stage, side, entry, protocol, selection):
     regimes = protocol["standard"] if stage in ("develop", "adapt") else protocol["regimes"]
     rows = []
     for regime in regimes:
-        length = 4 * horizon if stage == "evaluate" and regime in protocol["standard"] else horizon
+        maximum_horizon = 4 * horizon if stage == "evaluate" and regime in protocol["standard"] else horizon
         probabilities, tape, channel = target_case(
-            entry, slots, regime, protocol, length, 100 + list(protocol["regimes"]).index(regime)
+            entry, slots, regime, protocol, maximum_horizon, 100 + list(protocol["regimes"]).index(regime)
         )
         if stage in ("develop", "adapt"):
-            jobs = candidates(stage, protocol, side, selection)
+            configurations = candidates(stage, protocol, side, selection)
         else:
-            jobs = ((arm, -1, evaluation_config(selection, side, arm)) for arm in EVAL_ARMS)
+            configurations = ((arm, -1, evaluation_config(selection, side, arm)) for arm in EVAL_ARMS)
         calibrated_calls = 0
-        for arm, index, config in jobs:
-            run_length = length if stage == "evaluate" and arm in LONG_ARMS else horizon
+        for arm, config_index, config in configurations:
+            run_length = maximum_horizon if stage == "evaluate" and arm in LONG_ARMS else horizon
             # Match planning work at the primary horizon, not the long horizon.
             fixed_calls = calibrated_calls if arm == "matched_work" else 0
-            result, goals, _ = run_agent(
+            result, cumulative_goals, _ = run_agent(
                 probabilities, slots, tape[:run_length], source_log, settings, config, arm, fixed_calls
             )
             if arm == "calibrated" and stage == "evaluate":
                 elapsed = horizon - config["pilot"]
                 calibrated_calls = (elapsed + config["interval"] - 1) // config["interval"]
-            result["goals_at_horizon"] = int(goals[horizon])
+            result["goals_at_horizon"] = int(cumulative_goals[horizon])
             result["planning_calls_at_horizon"] = (
                 (horizon - result["pilot_steps"] + config["interval"] - 1) // config["interval"]
                 if run_length > horizon else result["planning_calls"]
             )
             for point in checkpoints(horizon):
                 if point <= run_length:
-                    result[f"goals_{point}"] = int(goals[point])
+                    result[f"goals_{point}"] = int(cumulative_goals[point])
             if "fitted_dominant_actions" in result:
                 result["exact_dominant_mapping"] = int(
                     result["fitted_dominant_actions"] == channel.argmax(axis=1).tolist()
                 )
             rows.append({"side": side, "seed": entry["seed"], "regime": regime,
-                         "arm": arm, "config_index": index, **result})
+                         "arm": arm, "config_index": config_index, **result})
     return rows
+
+
+# ---------------------------------------------------------------------------
+# Repeated-deployment and timing experiments
+# ---------------------------------------------------------------------------
 
 
 def acquisition_rows(side, entry, protocol, selection):
@@ -315,7 +335,7 @@ def acquisition_rows(side, entry, protocol, selection):
     cal_config = evaluation_config(selection, side, "calibrated")
     direct_config = evaluation_config(selection, side, "direct")
     max_deployments = max(protocol["deployment_counts"])
-    cases = []
+    deployment_cases = []
     for deployment in range(max_deployments):
         regime = protocol["standard"][int(rng(entry["seed"], 210, deployment).integers(
             len(protocol["standard"])))]
@@ -325,38 +345,38 @@ def acquisition_rows(side, entry, protocol, selection):
         _, direct_goals, _ = run_agent(
             probabilities, slots, tape, source_log, settings, direct_config, "direct"
         )
-        cases.append((probabilities, tape, direct_goals))
+        deployment_cases.append((probabilities, tape, direct_goals))
 
     rows = []
     for multiplier in protocol["source_multipliers"]:
         source_budget = settings["source"] * multiplier
         transfer_goals = []
-        for probabilities, tape, _ in cases:
+        for probabilities, tape, _ in deployment_cases:
             result, _, _ = run_agent(
                 probabilities, slots, tape[:horizon], source_log[:source_budget],
                 settings, cal_config, "calibrated"
             )
             transfer_goals.append(result["goals"])
 
-        for count in protocol["deployment_counts"]:
+        for deployment_count in protocol["deployment_counts"]:
             previous_log = None
-            for deployment in range(count):
-                probabilities, tape, direct_goals = cases[deployment]
-                even_extra = source_budget // count + int(deployment < source_budget % count)
+            for deployment in range(deployment_count):
+                probabilities, tape, direct_goals = deployment_cases[deployment]
+                even_extra = source_budget // deployment_count + int(deployment < source_budget % deployment_count)
                 even_steps = horizon + even_extra
                 first_steps = horizon + (source_budget if deployment == 0 else 0)
-                config = direct_config if previous_log is None else cal_config
+                agent_config = direct_config if previous_log is None else cal_config
                 arm = "direct" if previous_log is None else "calibrated"
                 result, _, trace = run_agent(
                     probabilities, slots, tape[:even_steps],
                     source_log[:0] if previous_log is None else previous_log,
-                    settings, config, arm
+                    settings, agent_config, arm
                 )
                 previous_log = trace_to_log(trace[:source_budget], slots)
 
                 # Target goals only; dedicated source collection is charged in
                 # the total budget and is not counted as a target success.
-                for name, steps, goals in (
+                for name, steps, goal_count in (
                     ("transfer", horizon, transfer_goals[deployment]),
                     ("restart_even", even_steps, direct_goals[even_steps]),
                     ("restart_first", first_steps, direct_goals[first_steps]),
@@ -364,8 +384,8 @@ def acquisition_rows(side, entry, protocol, selection):
                 ):
                     rows.append({
                         "side": side, "seed": entry["seed"], "source_budget": source_budget,
-                        "deployments": count, "deployment": deployment, "arm": name,
-                        "target_steps": steps, "goals": int(goals),
+                        "deployments": deployment_count, "deployment": deployment, "arm": name,
+                        "target_steps": steps, "goals": int(goal_count),
                         "dedicated_source_steps": source_budget if name == "transfer" and deployment == 0 else 0,
                     })
     return rows
@@ -390,6 +410,11 @@ def timing_rows(side, entry, protocol, selection):
             rows.append({"side": side, "seed": entry["seed"], "arm": arm,
                          "repeat": repeat, **result})
     return rows
+
+
+# ---------------------------------------------------------------------------
+# Result keys, semantic validation and shard execution
+# ---------------------------------------------------------------------------
 
 
 def bank_for(stage):
@@ -574,14 +599,14 @@ def entries(stage, protocol):
 
 
 def write_csv(path, rows):
-    fields = sorted(set().union(*(r.keys() for r in rows)))
+    field_names = sorted(set().union(*(record.keys() for record in rows)))
     temporary = path.with_suffix(".tmp")
     with temporary.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fields)
+        writer = csv.DictWriter(handle, field_names)
         writer.writeheader()
         for row in rows:
-            writer.writerow({k: json.dumps(v, sort_keys=True) if isinstance(v, (list, dict)) else v
-                             for k, v in row.items()})
+            writer.writerow({field: json.dumps(value, sort_keys=True) if isinstance(value, (list, dict)) else value
+                             for field, value in row.items()})
     temporary.replace(path)
 
 
@@ -591,26 +616,31 @@ def load_stage(output, stage, protocol, selection):
 
 
 def run_stage(output, stage, protocol, selection, workers):
-    jobs = []
+    missing_jobs = []
     for side, entry in entries(stage, protocol):
         if shard_path(output, stage, side, entry).exists():
             checked_shard(output, stage, side, entry, protocol, selection)
         else:
-            jobs.append((output, stage, side, entry, protocol, selection))
-    print(f"{stage}: {len(jobs)} missing layout shards", flush=True)
-    if jobs:
+            missing_jobs.append((output, stage, side, entry, protocol, selection))
+    print(f"{stage}: {len(missing_jobs)} missing layout shards", flush=True)
+    if missing_jobs:
         if workers == 1 or stage == "timing":
             warm_worker()
-            for index, job in enumerate(jobs, 1):
-                print(stage, index, len(jobs), worker(job), flush=True)
+            for completed_count, job in enumerate(missing_jobs, 1):
+                print(stage, completed_count, len(missing_jobs), worker(job), flush=True)
         else:
             with ProcessPoolExecutor(max_workers=workers, initializer=warm_worker) as executor:
-                futures = [executor.submit(worker, job) for job in jobs]
-                for index, future in enumerate(as_completed(futures), 1):
-                    print(stage, index, len(jobs), future.result(), flush=True)
+                futures = [executor.submit(worker, job) for job in missing_jobs]
+                for completed_count, future in enumerate(as_completed(futures), 1):
+                    print(stage, completed_count, len(missing_jobs), future.result(), flush=True)
     rows = load_stage(output, stage, protocol, selection)
     write_csv(output / f"{stage}.csv", rows)
     return rows
+
+
+# ---------------------------------------------------------------------------
+# Development selection and paired statistical analysis
+# ---------------------------------------------------------------------------
 
 
 def select(rows, protocol, stage, previous):
@@ -620,45 +650,59 @@ def select(rows, protocol, stage, previous):
         selected.setdefault(side, {})
         methods = (*MODEL_ARMS, *TD_ARMS) if stage == "develop" else ("adapted",)
         for method in methods:
-            configurations = [(i, cfg) for arm, i, cfg in candidates(
+            configurations = [(i, configuration) for arm, i, configuration in candidates(
                 stage, protocol, int(side), previous) if arm == method]
-            scores = []
-            for index, cfg in configurations:
-                values = [r["goals_at_horizon"] for r in rows if r["side"] == int(side)
-                          and r["arm"] == method and r["config_index"] == index]
+            candidate_scores = []
+            for grid_index, configuration in configurations:
+                goal_counts = [record["goals_at_horizon"] for record in rows if record["side"] == int(side)
+                          and record["arm"] == method and record["config_index"] == grid_index]
                 expected = len(protocol["banks"][side]["development"]) * len(protocol["standard"])
-                if len(values) != expected:
+                if len(goal_counts) != expected:
                     raise ValueError("Cannot select from an incomplete grid")
-                scores.append((float(np.mean(values)), -index, cfg))
-            mean, negative_index, cfg = max(scores, key=lambda r: (r[0], r[1]))
-            selected[side][method] = {"index": -negative_index, "config": cfg, "development_mean": mean}
+                # Negating the index makes the first grid entry win exact ties.
+                candidate_scores.append((float(np.mean(goal_counts)), -grid_index, configuration))
+            development_mean, negative_grid_index, configuration = max(
+                candidate_scores, key=lambda record: (record[0], record[1])
+            )
+            selected[side][method] = {
+                "index": -negative_grid_index,
+                "config": configuration,
+                "development_mean": development_mean,
+            }
     return selected
 
 
 def contrast(values, **labels):
     values = np.asarray(values, dtype=float)
-    n = len(values)
+    layout_count = len(values)
     mean = float(values.mean())
-    se = float(stats.sem(values))
-    half = float(stats.t.ppf(.975, n - 1) * se)
-    p = float(stats.ttest_1samp(values, 0).pvalue) if se > 0 else (1.0 if mean == 0 else 0.0)
+    standard_error = float(stats.sem(values))
+    half_width = float(stats.t.ppf(.975, layout_count - 1) * standard_error)
+    p_value = (
+        float(stats.ttest_1samp(values, 0).pvalue)
+        if standard_error > 0 else (1.0 if mean == 0 else 0.0)
+    )
+    # Bootstrap entire layout blocks, not individual regimes or deployments.
     generator = np.random.default_rng(72831)
-    bootstrap = values[generator.integers(n, size=(10000, n))].mean(axis=1)
+    bootstrap = values[generator.integers(layout_count, size=(10000, layout_count))].mean(axis=1)
     low, high = np.quantile(bootstrap, [.025, .975])
     wins, losses = int((values > 0).sum()), int((values < 0).sum())
-    sign = float(stats.binomtest(wins, wins + losses, .5).pvalue) if wins + losses else 1.0
-    return {**labels, "n": n, "mean": mean, "lower_95": mean-half, "upper_95": mean+half,
-            "bootstrap_low": float(low), "bootstrap_high": float(high), "p": p,
-            "sign_p": sign, "wins": wins, "losses": losses, "ties": n-wins-losses}
+    sign_p_value = float(stats.binomtest(wins, wins + losses, .5).pvalue) if wins + losses else 1.0
+    return {**labels, "n": layout_count, "mean": mean, "lower_95": mean-half_width, "upper_95": mean+half_width,
+            "bootstrap_low": float(low), "bootstrap_high": float(high), "p": p_value,
+            "sign_p": sign_p_value, "wins": wins, "losses": losses, "ties": layout_count-wins-losses}
 
 
 def holm(rows):
-    for family in sorted({r["family"] for r in rows}):
-        subset = sorted((r for r in rows if r["family"] == family), key=lambda r: r["p"])
-        previous = 0.0
-        for index, row in enumerate(subset):
-            previous = min(1.0, max(previous, row["p"] * (len(subset) - index)))
-            row["holm_p"] = previous
+    for family in sorted({record["family"] for record in rows}):
+        family_rows = sorted((record for record in rows if record["family"] == family), key=lambda record: record["p"])
+        previous_adjusted_p = 0.0
+        for index, row in enumerate(family_rows):
+            # Step-down correction must be monotone in sorted raw p-values.
+            previous_adjusted_p = min(
+                1.0, max(previous_adjusted_p, row["p"] * (len(family_rows) - index))
+            )
+            row["holm_p"] = previous_adjusted_p
 
 
 def summarize(output, protocol, selection):
@@ -746,6 +790,11 @@ def summarize(output, protocol, selection):
     write_csv(output / "summary.csv", summaries)
     write_csv(output / "performance.csv", performance)
     print(f"Summarized {len(summaries)} contrasts", flush=True)
+
+
+# ---------------------------------------------------------------------------
+# Command-line entry point and output archive
+# ---------------------------------------------------------------------------
 
 
 def pack(output):

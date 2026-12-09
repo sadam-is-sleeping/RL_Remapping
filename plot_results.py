@@ -26,14 +26,16 @@ def interval_plot(frame, labels, output, title):
     plt.close(fig)
 
 
-def main(results):
+def main(results, figures=None):
     protocol = json.loads((results / "protocol.json").read_text())
     if protocol["smoke"]:
         raise ValueError("Smoke results are not scientific evidence")
     summary = pd.read_csv(results / "summary.csv")
     performance = pd.read_csv(results / "performance.csv")
-    figures = results / "figures"
-    figures.mkdir(exist_ok=True)
+    figures = figures or (Path(__file__).resolve().parent / "reproduced_figures")
+    if figures.resolve().is_relative_to(results.resolve()):
+        raise ValueError("Place generated figures outside the archived results")
+    figures.mkdir(parents=True, exist_ok=True)
     primary = summary[summary.family == "primary"].sort_values("side")
     interval_plot(primary, [f"{s}×{s}" for s in primary.side], figures / "primary.png",
                   "Matched calibration versus target-only RL")
@@ -66,4 +68,6 @@ def main(results):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results", type=Path, required=True)
-    main(parser.parse_args().results)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    main(args.results, args.output)

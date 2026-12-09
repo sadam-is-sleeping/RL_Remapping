@@ -1,0 +1,12 @@
+{
+  "python": "3.12.16 (main, Oct 26 2026, 09:46:39) [MSC v.1951 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "logical_cpus": 24,
+  "packages": {
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "numba": "0.65.1",
+    "gymnasium": "1.4.0"
+  },
+  "initial_workers": 32
+}

@@ -28,8 +28,12 @@ def outcome_slots(side):
             row * side + max(0, column - 1),
             row * side + min(side - 1, column + 1),
         })
-        outcomes = [group * state_count + neighbor
-                    for group in range(3) for neighbor in neighbors]
+        # The three groups encode continuation, failure and goal respectively.
+        outcomes = [
+            group * state_count + neighbor
+            for group in range(3)
+            for neighbor in neighbors
+        ]
         slots[state, :len(outcomes)] = outcomes
     return slots
 
@@ -38,9 +42,9 @@ def physical_kernel(layout, movement_success, slots):
     """Simulator-only transition probabilities from Gymnasium."""
     side = int(np.sqrt(len(layout)))
     state_count = side * side
-    description = [layout[i:i + side] for i in range(0, len(layout), side)]
+    map_rows = [layout[i:i + side] for i in range(0, len(layout), side)]
     environment = gym.make(
-        "FrozenLake-v1", desc=description, is_slippery=True,
+        "FrozenLake-v1", desc=map_rows, is_slippery=True,
         success_rate=movement_success,
     )
     probabilities = np.zeros((state_count, ACTION_COUNT, SLOT_COUNT))
@@ -49,10 +53,10 @@ def physical_kernel(layout, movement_success, slots):
             for action in range(ACTION_COUNT):
                 for probability, next_state, reward, terminal in environment.unwrapped.P[state][action]:
                     outcome = next_state + (state_count * (1 + int(reward)) if terminal else 0)
-                    slot = np.flatnonzero(slots[state] == outcome)
-                    if len(slot) != 1:
+                    matching_slots = np.flatnonzero(slots[state] == outcome)
+                    if len(matching_slots) != 1:
                         raise ValueError("Non-local transition is unsupported")
-                    probabilities[state, action, slot[0]] += probability
+                    probabilities[state, action, matching_slots[0]] += probability
     finally:
         environment.close()
     if not np.allclose(probabilities.sum(-1), 1):
@@ -88,9 +92,9 @@ def collect(probabilities, slots, random_tape, episode_limit):
     episode_age = 0
     for step in range(len(random_tape)):
         action = int(random_tape[step, 0] * ACTION_COUNT)
-        slot = sample_slot(probabilities[state, action], random_tape[step, 1])
-        observations[step] = (state, action, slot)
-        outcome = slots[state, slot]
+        outcome_slot = sample_slot(probabilities[state, action], random_tape[step, 1])
+        observations[step] = (state, action, outcome_slot)
+        outcome = slots[state, outcome_slot]
         episode_age += 1
         if outcome >= state_count or episode_age >= episode_limit:
             state = 0
@@ -98,5 +102,3 @@ def collect(probabilities, slots, random_tape, episode_limit):
         else:
             state = outcome
     return observations
-
-

@@ -22,24 +22,32 @@ def counts_from_log(observations, state_count):
 def fit_prior(source_log, pilot_log, slots, mass, align=True):
     """Likelihood fit from observed data only; no simulator transition table."""
     state_count = len(slots)
-    counts = counts_from_log(source_log, state_count)
-    totals = counts.sum(-1, keepdims=True)
-    probabilities = np.divide(
-        counts, totals, out=np.zeros_like(counts), where=totals > 0,
+    # Estimate source transition rows from observed commands, never simulator truth.
+    source_counts = counts_from_log(source_log, state_count)
+    source_row_totals = source_counts.sum(-1, keepdims=True)
+    source_probabilities = np.divide(
+        source_counts,
+        source_row_totals,
+        out=np.zeros_like(source_counts),
+        where=source_row_totals > 0,
     )
-    for state, action in np.argwhere(totals[:, :, 0] == 0):
+    for state, action in np.argwhere(source_row_totals[:, :, 0] == 0):
         self_slot = np.flatnonzero(slots[state] == state)[0]
-        probabilities[state, action, self_slot] = 1.0
+        source_probabilities[state, action, self_slot] = 1.0
 
     # The smoothing denominator is the global 3N outcome alphabet, as before.
     states, actions, observed_slots = pilot_log.T
-    source_predictions = probabilities[states, :, observed_slots]
-    predictions = np.einsum("cau,pu->cpa", CHANNELS, source_predictions)
-    selected_predictions = predictions[:, np.arange(len(pilot_log)), actions]
-    likelihoods = np.log(0.995 * selected_predictions + 0.005 / (3 * state_count)).sum(-1)
-    fitted_channel = CHANNELS[int(np.argmax(likelihoods))] if align else np.eye(ACTION_COUNT)
-    aligned = apply_channel(probabilities, fitted_channel)
-    supported = (totals[:, :, 0] > 0).all(1)[:, None, None]
-    return mass * aligned * supported, fitted_channel
-
-
+    source_predictions = source_probabilities[states, :, observed_slots]
+    # c: candidate channel, p: pilot observation, a: target command.
+    # u: source command; sum over u to obtain candidate likelihoods.
+    candidate_predictions = np.einsum("cau,pu->cpa", CHANNELS, source_predictions)
+    selected_predictions = candidate_predictions[:, np.arange(len(pilot_log)), actions]
+    log_likelihoods = np.log(0.995 * selected_predictions + 0.005 / (3 * state_count)).sum(-1)
+    fitted_channel = (
+        CHANNELS[int(np.argmax(log_likelihoods))]
+        if align else np.eye(ACTION_COUNT)
+    )
+    aligned_probabilities = apply_channel(source_probabilities, fitted_channel)
+    # A prior is admitted only when all four source actions were observed.
+    supported_states = (source_row_totals[:, :, 0] > 0).all(1)[:, None, None]
+    return mass * aligned_probabilities * supported_states, fitted_channel

@@ -6,3 +6,4 @@ __pycache__/
 smoke_results/
 unified_results/
 *_return.zip
+reproduced_figures/

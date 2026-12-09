@@ -1,0 +1,128 @@
+{
+  "4": {
+    "calibrated": {
+      "index": 14,
+      "config": {
+        "exploration": 0,
+        "bonus": 0.02,
+        "interval": 50,
+        "pilot": 256,
+        "mass": 10
+      },
+      "development_mean": 239.85416666666666
+    },
+    "direct": {
+      "index": 36,
+      "config": {
+        "exploration": 0.01,
+        "bonus": 0.04,
+        "interval": 10,
+        "pilot": 256,
+        "mass": 10
+      },
+      "development_mean": 230.82291666666666
+    },
+    "q_learning": {
+      "index": 26,
+      "config": {
+        "exploration": 0.05,
+        "learning_rate": 0.2,
+        "initial_q": 0.0
+      },
+      "development_mean": 148.125
+    },
+    "dyna": {
+      "index": 20,
+      "config": {
+        "exploration": 0.05,
+        "learning_rate": 0.03,
+        "initial_q": 0.0
+      },
+      "development_mean": 200.66666666666666
+    }
+  },
+  "8": {
+    "calibrated": {
+      "index": 30,
+      "config": {
+        "exploration": 0.01,
+        "bonus": 0.01,
+        "interval": 200,
+        "pilot": 1024,
+        "mass": 10
+      },
+      "development_mean": 358.1979166666667
+    },
+    "direct": {
+      "index": 25,
+      "config": {
+        "exploration": 0.01,
+        "bonus": 0.005,
+        "interval": 100,
+        "pilot": 1024,
+        "mass": 10
+      },
+      "development_mean": 352.25
+    },
+    "q_learning": {
+      "index": 19,
+      "config": {
+        "exploration": 0.01,
+        "learning_rate": 0.3,
+        "initial_q": 1.0
+      },
+      "development_mean": 101.78125
+    },
+    "dyna": {
+      "index": 7,
+      "config": {
+        "exploration": 0,
+        "learning_rate": 0.2,
+        "initial_q": 1.0
+      },
+      "development_mean": 209.4375
+    }
+  },
+  "16": {
+    "calibrated": {
+      "index": 24,
+      "config": {
+        "exploration": 0.01,
+        "bonus": 0.005,
+        "interval": 160,
+        "pilot": 4096,
+        "mass": 10
+      },
+      "development_mean": 353.625
+    },
+    "direct": {
+      "index": 44,
+      "config": {
+        "exploration": 0.03,
+        "bonus": 0.005,
+        "interval": 160,
+        "pilot": 4096,
+        "mass": 10
+      },
+      "development_mean": 362.7604166666667
+    },
+    "q_learning": {
+      "index": 9,
+      "config": {
+        "exploration": 0,
+        "learning_rate": 0.3,
+        "initial_q": 1.0
+      },
+      "development_mean": 21.427083333333332
+    },
+    "dyna": {
+      "index": 9,
+      "config": {
+        "exploration": 0,
+        "learning_rate": 0.3,
+        "initial_q": 1.0
+      },
+      "development_mean": 111.84375
+    }
+  }
+}

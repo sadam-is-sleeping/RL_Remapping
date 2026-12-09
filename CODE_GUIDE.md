@@ -16,4 +16,14 @@ Simulation functions necessarily receive the true outcome probabilities to gener
 
 `develop.csv` and `adapt.csv` store development scores. `selected.json` and `adapted.json` store the selected grid indices and parameters. `evaluate.csv` stores per-regime per-arm checkpoint counts; `goals_at_horizon` always refers to T even if `goals` is the 4T endpoint. `planning_calls_at_horizon` is the corresponding base-budget count. `sensitivity.csv` stores perturbation arms and source budgets; the unperturbed baseline is in evaluation. `amortize.csv` contains source budget, number/index of deployments, strategy, target steps, dedicated source steps and goals. `timing.csv` contains nanosecond timings. `summary.csv` contains layout-level contrasts and multiplicity corrections; `performance.csv` contains descriptive means and zero-goal/mapping fractions. JSON shards are authoritative, with row hashes and binding to protocol, selection, size, layout and stage.
 
-Timing values are nondeterministic. Reproduction compares scientific fields, not elapsed times. No historical experimental data are present in this repository.
+## Reading the release audits
+
+`provenance.py` validates the formatting and local-name refactor by recovering
+the executed source bytes and comparing syntax trees. `audit_statistics.py`
+independently checks the required comparison keys, paired statistics and
+descriptive summaries. `audit_robustness.py` tests the one-deployment
+allocation identity, deterministic timing-repeat goals, and influence of
+individual evaluation layouts on the principal paired mean. These scripts
+do not select or change any learner configuration.
+
+Timing values are nondeterministic. Reproduction compares scientific fields, not elapsed times. The full unified data are preserved in `data/results/`; no historical experimental data are present. `audit_statistics.py` independently reconstructs the layout differences and their statistics from CSV tables. Use its optional `--replay-side` argument to verify a complete archived evaluation layout.

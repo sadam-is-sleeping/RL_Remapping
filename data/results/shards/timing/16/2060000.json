@@ -1,0 +1,206 @@
+{
+  "binding": "e462fcd539cb7d70bb58b597b4d1bf57552ab584e370874f59a7eeda79751c23",
+  "sha256": "da953f5ebd526ee8eda77eba3146fbdfe1d8bb505e991a68f6e54ce6250b8937",
+  "rows": [
+    {
+      "side": 16,
+      "seed": 2060000,
+      "arm": "calibrated",
+      "repeat": 0,
+      "goals": 351,
+      "target_steps": 64000,
+      "pilot_steps": 4096,
+      "planning_calls": 375,
+      "bellman_sweeps": 90000,
+      "bellman_row_updates": 92160000,
+      "dyna_updates": 0,
+      "cpu_ns": 1328125000,
+      "wall_ns": 1340259000,
+      "configuration": {
+        "exploration": 0.01,
+        "bonus": 0.005,
+        "interval": 160,
+        "pilot": 4096,
+        "mass": 10
+      },
+      "fitted_dominant_actions": [
+        0,
+        2,
+        3,
+        1
+      ]
+    },
+    {
+      "side": 16,
+      "seed": 2060000,
+      "arm": "direct",
+      "repeat": 0,
+      "goals": 255,
+      "target_steps": 64000,
+      "pilot_steps": 0,
+      "planning_calls": 400,
+      "bellman_sweeps": 96000,
+      "bellman_row_updates": 98304000,
+      "dyna_updates": 0,
+      "cpu_ns": 1375000000,
+      "wall_ns": 1394155800,
+      "configuration": {
+        "exploration": 0.03,
+        "bonus": 0.005,
+        "interval": 160,
+        "pilot": 4096,
+        "mass": 10
+      }
+    },
+    {
+      "side": 16,
+      "seed": 2060000,
+      "arm": "direct",
+      "repeat": 1,
+      "goals": 255,
+      "target_steps": 64000,
+      "pilot_steps": 0,
+      "planning_calls": 400,
+      "bellman_sweeps": 96000,
+      "bellman_row_updates": 98304000,
+      "dyna_updates": 0,
+      "cpu_ns": 1406250000,
+      "wall_ns": 1400669300,
+      "configuration": {
+        "exploration": 0.03,
+        "bonus": 0.005,
+        "interval": 160,
+        "pilot": 4096,
+        "mass": 10
+      }
+    },
+    {
+      "side": 16,
+      "seed": 2060000,
+      "arm": "calibrated",
+      "repeat": 1,
+      "goals": 351,
+      "target_steps": 64000,
+      "pilot_steps": 4096,
+      "planning_calls": 375,
+      "bellman_sweeps": 90000,
+      "bellman_row_updates": 92160000,
+      "dyna_updates": 0,
+      "cpu_ns": 1328125000,
+      "wall_ns": 1335706900,
+      "configuration": {
+        "exploration": 0.01,
+        "bonus": 0.005,
+        "interval": 160,
+        "pilot": 4096,
+        "mass": 10
+      },
+      "fitted_dominant_actions": [
+        0,
+        2,
+        3,
+        1
+      ]
+    },
+    {
+      "side": 16,
+      "seed": 2060000,
+      "arm": "calibrated",
+      "repeat": 2,
+      "goals": 351,
+      "target_steps": 64000,
+      "pilot_steps": 4096,
+      "planning_calls": 375,
+      "bellman_sweeps": 90000,
+      "bellman_row_updates": 92160000,
+      "dyna_updates": 0,
+      "cpu_ns": 1328125000,
+      "wall_ns": 1326509400,
+      "configuration": {
+        "exploration": 0.01,
+        "bonus": 0.005,
+        "interval": 160,
+        "pilot": 4096,
+        "mass": 10
+      },
+      "fitted_dominant_actions": [
+        0,
+        2,
+        3,
+        1
+      ]
+    },
+    {
+      "side": 16,
+      "seed": 2060000,
+      "arm": "direct",
+      "repeat": 2,
+      "goals": 255,
+      "target_steps": 64000,
+      "pilot_steps": 0,
+      "planning_calls": 400,
+      "bellman_sweeps": 96000,
+      "bellman_row_updates": 98304000,
+      "dyna_updates": 0,
+      "cpu_ns": 1390625000,
+      "wall_ns": 1408516400,
+      "configuration": {
+        "exploration": 0.03,
+        "bonus": 0.005,
+        "interval": 160,
+        "pilot": 4096,
+        "mass": 10
+      }
+    },
+    {
+      "side": 16,
+      "seed": 2060000,
+      "arm": "direct",
+      "repeat": 3,
+      "goals": 255,
+      "target_steps": 64000,
+      "pilot_steps": 0,
+      "planning_calls": 400,
+      "bellman_sweeps": 96000,
+      "bellman_row_updates": 98304000,
+      "dyna_updates": 0,
+      "cpu_ns": 1406250000,
+      "wall_ns": 1402086400,
+      "configuration": {
+        "exploration": 0.03,
+        "bonus": 0.005,
+        "interval": 160,
+        "pilot": 4096,
+        "mass": 10
+      }
+    },
+    {
+      "side": 16,
+      "seed": 2060000,
+      "arm": "calibrated",
+      "repeat": 3,
+      "goals": 351,
+      "target_steps": 64000,
+      "pilot_steps": 4096,
+      "planning_calls": 375,
+      "bellman_sweeps": 90000,
+      "bellman_row_updates": 92160000,
+      "dyna_updates": 0,
+      "cpu_ns": 1328125000,
+      "wall_ns": 1339879600,
+      "configuration": {
+        "exploration": 0.01,
+        "bonus": 0.005,
+        "interval": 160,
+        "pilot": 4096,
+        "mass": 10
+      },
+      "fitted_dominant_actions": [
+        0,
+        2,
+        3,
+        1
+      ]
+    }
+  ]
+}

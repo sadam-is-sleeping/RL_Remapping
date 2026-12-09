@@ -4,14 +4,18 @@ import csv
 import tempfile
 from pathlib import Path
 
-from run import (ROOT, bound_protocol, file_hash, read_json, load_stage, select,
-                 write_csv)
+from run import ROOT, file_hash, read_json, load_stage, select, write_csv
+from provenance import result_protocol, verify_refactor
 
 
 def verify_manifest(directory):
     lines = (directory / "MANIFEST.sha256").read_text().splitlines()
+    seen = set()
     for line in lines:
         digest, relative = line.split("  ", 1)
+        if relative in seen:
+            raise ValueError(f"Duplicate manifest entry: {relative}")
+        seen.add(relative)
         path = (directory / relative).resolve()
         if not path.is_relative_to(directory.resolve()) or file_hash(path) != digest:
             raise ValueError(f"Invalid manifest entry: {relative}")
@@ -20,9 +24,7 @@ def verify_manifest(directory):
 
 def verify_results(directory):
     verify_manifest(directory)
-    protocol = read_json(directory / "protocol.json")
-    if protocol != bound_protocol(protocol["smoke"]):
-        raise ValueError("Result protocol does not match this source")
+    protocol = result_protocol(directory)
     development = load_stage(directory, "develop", protocol, {})
     selected = select(development, protocol, "develop", {})
     if selected != read_json(directory / "selected.json"):
@@ -55,5 +57,6 @@ if __name__ == "__main__":
     parser.add_argument("--results", type=Path)
     args = parser.parse_args()
     verify_manifest(ROOT)
+    verify_refactor()
     if args.results:
         verify_results(args.results.resolve())

@@ -1,0 +1,882 @@
+{
+  "run.py": {
+    "executed_sha256": "6d57df64fd60e51e2c91b7a23d317f34fcedd2a11739a32aa04f9d498cf38de3",
+    "readable_sha256": "d9e9d271567df86fc52c54fd04e11b7b611e7279c70ddc3851b42fec8c845004",
+    "reverse_edits": [
+      {
+        "start": 33,
+        "end": 38,
+        "original": []
+      },
+      {
+        "start": 95,
+        "end": 100,
+        "original": []
+      },
+      {
+        "start": 103,
+        "end": 105,
+        "original": [
+          "    generator = rng(entry[\"seed\"], stream, deployment)\n",
+          "    permutation = generator.permutation(4)\n"
+        ]
+      },
+      {
+        "start": 115,
+        "end": 116,
+        "original": [
+          "    tape = generator.random((length, 17))\n"
+        ]
+      },
+      {
+        "start": 143,
+        "end": 144,
+        "original": [
+          "    fitted = None\n"
+        ]
+      },
+      {
+        "start": 145,
+        "end": 147,
+        "original": [
+          "    prior = np.zeros_like(probabilities)\n",
+          "    pilot = np.empty((0, 3), dtype=np.int64)\n"
+        ]
+      },
+      {
+        "start": 149,
+        "end": 150,
+        "original": [
+          "        goals, td_updates, trace = td_rollout(\n"
+        ]
+      },
+      {
+        "start": 154,
+        "end": 155,
+        "original": [
+          "        calls = 0\n"
+        ]
+      },
+      {
+        "start": 158,
+        "end": 159,
+        "original": [
+          "            pilot = collect(probabilities, slots, tape[:pilot_length], settings[\"episode_limit\"])\n"
+        ]
+      },
+      {
+        "start": 160,
+        "end": 161,
+        "original": [
+          "                prior, fitted = fit_prior(source_log, pilot, slots, config[\"mass\"],\n"
+        ]
+      },
+      {
+        "start": 165,
+        "end": 166,
+        "original": [
+          "            prior = probabilities * 1e12\n"
+        ]
+      },
+      {
+        "start": 168,
+        "end": 170,
+        "original": [
+          "        goals, calls, trace = rollout(\n",
+          "            probabilities, slots, tape, pilot, prior, config[\"exploration\"],\n"
+        ]
+      },
+      {
+        "start": 173,
+        "end": 174,
+        "original": [
+          "        td_updates = 0\n"
+        ]
+      },
+      {
+        "start": 176,
+        "end": 180,
+        "original": [
+          "        \"goals\": int(goals[-1]), \"target_steps\": len(tape), \"pilot_steps\": pilot_length,\n",
+          "        \"planning_calls\": int(calls), \"bellman_sweeps\": int(calls * settings[\"sweeps\"]),\n",
+          "        \"bellman_row_updates\": int(calls * settings[\"sweeps\"] * len(slots) * 4),\n",
+          "        \"dyna_updates\": int(td_updates),\n"
+        ]
+      },
+      {
+        "start": 184,
+        "end": 192,
+        "original": [
+          "    if fitted is not None:\n",
+          "        result[\"fitted_dominant_actions\"] = fitted.argmax(axis=1).tolist()\n",
+          "    return result, goals, trace\n"
+        ]
+      },
+      {
+        "start": 237,
+        "end": 238,
+        "original": [
+          "    maximum = max(budget for _, _, budget in candidates_list)\n"
+        ]
+      },
+      {
+        "start": 240,
+        "end": 241,
+        "original": [
+          "        rng(entry[\"seed\"], 10).random((maximum, 2)), settings[\"episode_limit\"]\n"
+        ]
+      },
+      {
+        "start": 248,
+        "end": 249,
+        "original": [
+          "            result, goals, _ = run_agent(\n"
+        ]
+      },
+      {
+        "start": 251,
+        "end": 252,
+        "original": [
+          "            result[\"goals_at_horizon\"] = int(goals[horizon])\n"
+        ]
+      },
+      {
+        "start": 254,
+        "end": 255,
+        "original": [
+          "                    result[f\"goals_{point}\"] = int(goals[point])\n"
+        ]
+      },
+      {
+        "start": 278,
+        "end": 279,
+        "original": [
+          "        length = 4 * horizon if stage == \"evaluate\" and regime in protocol[\"standard\"] else horizon\n"
+        ]
+      },
+      {
+        "start": 280,
+        "end": 281,
+        "original": [
+          "            entry, slots, regime, protocol, length, 100 + list(protocol[\"regimes\"]).index(regime)\n"
+        ]
+      },
+      {
+        "start": 283,
+        "end": 284,
+        "original": [
+          "            jobs = candidates(stage, protocol, side, selection)\n"
+        ]
+      },
+      {
+        "start": 285,
+        "end": 286,
+        "original": [
+          "            jobs = ((arm, -1, evaluation_config(selection, side, arm)) for arm in EVAL_ARMS)\n"
+        ]
+      },
+      {
+        "start": 287,
+        "end": 289,
+        "original": [
+          "        for arm, index, config in jobs:\n",
+          "            run_length = length if stage == \"evaluate\" and arm in LONG_ARMS else horizon\n"
+        ]
+      },
+      {
+        "start": 291,
+        "end": 292,
+        "original": [
+          "            result, goals, _ = run_agent(\n"
+        ]
+      },
+      {
+        "start": 297,
+        "end": 298,
+        "original": [
+          "            result[\"goals_at_horizon\"] = int(goals[horizon])\n"
+        ]
+      },
+      {
+        "start": 304,
+        "end": 305,
+        "original": [
+          "                    result[f\"goals_{point}\"] = int(goals[point])\n"
+        ]
+      },
+      {
+        "start": 310,
+        "end": 311,
+        "original": [
+          "                         \"arm\": arm, \"config_index\": index, **result})\n"
+        ]
+      },
+      {
+        "start": 312,
+        "end": 317,
+        "original": []
+      },
+      {
+        "start": 337,
+        "end": 338,
+        "original": [
+          "    cases = []\n"
+        ]
+      },
+      {
+        "start": 347,
+        "end": 348,
+        "original": [
+          "        cases.append((probabilities, tape, direct_goals))\n"
+        ]
+      },
+      {
+        "start": 353,
+        "end": 354,
+        "original": [
+          "        for probabilities, tape, _ in cases:\n"
+        ]
+      },
+      {
+        "start": 360,
+        "end": 361,
+        "original": [
+          "        for count in protocol[\"deployment_counts\"]:\n"
+        ]
+      },
+      {
+        "start": 362,
+        "end": 365,
+        "original": [
+          "            for deployment in range(count):\n",
+          "                probabilities, tape, direct_goals = cases[deployment]\n",
+          "                even_extra = source_budget // count + int(deployment < source_budget % count)\n"
+        ]
+      },
+      {
+        "start": 367,
+        "end": 368,
+        "original": [
+          "                config = direct_config if previous_log is None else cal_config\n"
+        ]
+      },
+      {
+        "start": 372,
+        "end": 373,
+        "original": [
+          "                    settings, config, arm\n"
+        ]
+      },
+      {
+        "start": 378,
+        "end": 379,
+        "original": [
+          "                for name, steps, goals in (\n"
+        ]
+      },
+      {
+        "start": 386,
+        "end": 388,
+        "original": [
+          "                        \"deployments\": count, \"deployment\": deployment, \"arm\": name,\n",
+          "                        \"target_steps\": steps, \"goals\": int(goals),\n"
+        ]
+      },
+      {
+        "start": 412,
+        "end": 417,
+        "original": []
+      },
+      {
+        "start": 601,
+        "end": 602,
+        "original": [
+          "    fields = sorted(set().union(*(r.keys() for r in rows)))\n"
+        ]
+      },
+      {
+        "start": 604,
+        "end": 605,
+        "original": [
+          "        writer = csv.DictWriter(handle, fields)\n"
+        ]
+      },
+      {
+        "start": 607,
+        "end": 609,
+        "original": [
+          "            writer.writerow({k: json.dumps(v, sort_keys=True) if isinstance(v, (list, dict)) else v\n",
+          "                             for k, v in row.items()})\n"
+        ]
+      },
+      {
+        "start": 618,
+        "end": 619,
+        "original": [
+          "    jobs = []\n"
+        ]
+      },
+      {
+        "start": 623,
+        "end": 626,
+        "original": [
+          "            jobs.append((output, stage, side, entry, protocol, selection))\n",
+          "    print(f\"{stage}: {len(jobs)} missing layout shards\", flush=True)\n",
+          "    if jobs:\n"
+        ]
+      },
+      {
+        "start": 628,
+        "end": 630,
+        "original": [
+          "            for index, job in enumerate(jobs, 1):\n",
+          "                print(stage, index, len(jobs), worker(job), flush=True)\n"
+        ]
+      },
+      {
+        "start": 632,
+        "end": 635,
+        "original": [
+          "                futures = [executor.submit(worker, job) for job in jobs]\n",
+          "                for index, future in enumerate(as_completed(futures), 1):\n",
+          "                    print(stage, index, len(jobs), future.result(), flush=True)\n"
+        ]
+      },
+      {
+        "start": 638,
+        "end": 643,
+        "original": []
+      },
+      {
+        "start": 652,
+        "end": 653,
+        "original": [
+          "            configurations = [(i, cfg) for arm, i, cfg in candidates(\n"
+        ]
+      },
+      {
+        "start": 654,
+        "end": 658,
+        "original": [
+          "            scores = []\n",
+          "            for index, cfg in configurations:\n",
+          "                values = [r[\"goals_at_horizon\"] for r in rows if r[\"side\"] == int(side)\n",
+          "                          and r[\"arm\"] == method and r[\"config_index\"] == index]\n"
+        ]
+      },
+      {
+        "start": 659,
+        "end": 660,
+        "original": [
+          "                if len(values) != expected:\n"
+        ]
+      },
+      {
+        "start": 661,
+        "end": 671,
+        "original": [
+          "                scores.append((float(np.mean(values)), -index, cfg))\n",
+          "            mean, negative_index, cfg = max(scores, key=lambda r: (r[0], r[1]))\n",
+          "            selected[side][method] = {\"index\": -negative_index, \"config\": cfg, \"development_mean\": mean}\n"
+        ]
+      },
+      {
+        "start": 676,
+        "end": 677,
+        "original": [
+          "    n = len(values)\n"
+        ]
+      },
+      {
+        "start": 678,
+        "end": 685,
+        "original": [
+          "    se = float(stats.sem(values))\n",
+          "    half = float(stats.t.ppf(.975, n - 1) * se)\n",
+          "    p = float(stats.ttest_1samp(values, 0).pvalue) if se > 0 else (1.0 if mean == 0 else 0.0)\n"
+        ]
+      },
+      {
+        "start": 686,
+        "end": 687,
+        "original": [
+          "    bootstrap = values[generator.integers(n, size=(10000, n))].mean(axis=1)\n"
+        ]
+      },
+      {
+        "start": 689,
+        "end": 693,
+        "original": [
+          "    sign = float(stats.binomtest(wins, wins + losses, .5).pvalue) if wins + losses else 1.0\n",
+          "    return {**labels, \"n\": n, \"mean\": mean, \"lower_95\": mean-half, \"upper_95\": mean+half,\n",
+          "            \"bootstrap_low\": float(low), \"bootstrap_high\": float(high), \"p\": p,\n",
+          "            \"sign_p\": sign, \"wins\": wins, \"losses\": losses, \"ties\": n-wins-losses}\n"
+        ]
+      },
+      {
+        "start": 696,
+        "end": 705,
+        "original": [
+          "    for family in sorted({r[\"family\"] for r in rows}):\n",
+          "        subset = sorted((r for r in rows if r[\"family\"] == family), key=lambda r: r[\"p\"])\n",
+          "        previous = 0.0\n",
+          "        for index, row in enumerate(subset):\n",
+          "            previous = min(1.0, max(previous, row[\"p\"] * (len(subset) - index)))\n",
+          "            row[\"holm_p\"] = previous\n"
+        ]
+      },
+      {
+        "start": 794,
+        "end": 799,
+        "original": []
+      }
+    ],
+    "local_renames": {
+      "target_case": {
+        "generator": "random_generator"
+      },
+      "run_agent": {
+        "fitted": "fitted_channel",
+        "prior": "prior_counts",
+        "pilot": "pilot_log",
+        "td_updates": "dyna_updates",
+        "calls": "planning_calls",
+        "goals": "cumulative_goals"
+      },
+      "standard_rows": {
+        "jobs": "configurations",
+        "index": "config_index",
+        "goals": "cumulative_goals",
+        "length": "maximum_horizon"
+      },
+      "sensitivity_rows": {
+        "maximum": "maximum_source_budget",
+        "goals": "cumulative_goals"
+      },
+      "acquisition_rows": {
+        "cases": "deployment_cases",
+        "count": "deployment_count",
+        "goals": "goal_count",
+        "config": "agent_config"
+      },
+      "select": {
+        "cfg": "configuration",
+        "values": "goal_counts",
+        "scores": "candidate_scores",
+        "negative_index": "negative_grid_index",
+        "mean": "development_mean",
+        "index": "grid_index",
+        "r": "record"
+      },
+      "contrast": {
+        "n": "layout_count",
+        "se": "standard_error",
+        "half": "half_width",
+        "p": "p_value",
+        "sign": "sign_p_value"
+      },
+      "holm": {
+        "subset": "family_rows",
+        "previous": "previous_adjusted_p",
+        "r": "record"
+      },
+      "write_csv": {
+        "fields": "field_names",
+        "r": "record",
+        "k": "field",
+        "v": "value"
+      },
+      "run_stage": {
+        "jobs": "missing_jobs",
+        "index": "completed_count"
+      }
+    }
+  },
+  "src/__init__.py": {
+    "executed_sha256": "f17a7cc9948f6865a2e812c90c4995b60a84a9c5b1325da8f476a87c16ebf886",
+    "readable_sha256": "f17a7cc9948f6865a2e812c90c4995b60a84a9c5b1325da8f476a87c16ebf886",
+    "reverse_edits": [],
+    "local_renames": {}
+  },
+  "src/agents.py": {
+    "executed_sha256": "74c0aa0aeb4842bb26f6900330745b0c83a0a5bc0a8c31d93300988f95078fd2",
+    "readable_sha256": "41141c166e4b4e9900ebe84e64d04a61b71ebcd0daeff5a9c3ea7b57050e5939",
+    "reverse_edits": [
+      {
+        "start": 20,
+        "end": 21,
+        "original": [
+          "    counts = prior_counts.copy()\n"
+        ]
+      },
+      {
+        "start": 27,
+        "end": 28,
+        "original": [
+          "    previous_plan_index = -1\n"
+        ]
+      },
+      {
+        "start": 30,
+        "end": 31,
+        "original": []
+      },
+      {
+        "start": 32,
+        "end": 33,
+        "original": [
+          "            observed_state, action, slot = pilot_log[step]\n"
+        ]
+      },
+      {
+        "start": 36,
+        "end": 38,
+        "original": [
+          "            elapsed = step - pilot_length\n"
+        ]
+      },
+      {
+        "start": 39,
+        "end": 43,
+        "original": [
+          "                plan_index = elapsed * fixed_planning_calls // (horizon - pilot_length)\n",
+          "                should_plan = plan_index != previous_plan_index\n"
+        ]
+      },
+      {
+        "start": 44,
+        "end": 46,
+        "original": [
+          "                plan_index = elapsed // interval\n",
+          "                should_plan = elapsed % interval == 0\n"
+        ]
+      },
+      {
+        "start": 47,
+        "end": 48,
+        "original": [
+          "                q_values = plan(counts, slots, bonus, discount, sweeps)\n"
+        ]
+      },
+      {
+        "start": 49,
+        "end": 50,
+        "original": [
+          "                previous_plan_index = plan_index\n"
+        ]
+      },
+      {
+        "start": 54,
+        "end": 55,
+        "original": [
+          "            slot = sample_slot(probabilities[state, action], random_tape[step, 1])\n"
+        ]
+      },
+      {
+        "start": 56,
+        "end": 57,
+        "original": [
+          "        outcome = slots[state, slot]\n"
+        ]
+      },
+      {
+        "start": 58,
+        "end": 60,
+        "original": [
+          "        counts[state, action, slot] += 1\n"
+        ]
+      },
+      {
+        "start": 62,
+        "end": 63,
+        "original": []
+      },
+      {
+        "start": 82,
+        "end": 83,
+        "original": [
+          "    counts = np.zeros_like(probabilities)\n"
+        ]
+      },
+      {
+        "start": 96,
+        "end": 98,
+        "original": [
+          "        slot = sample_slot(probabilities[state, action], random_tape[step, 1])\n",
+          "        outcome = slots[state, slot]\n"
+        ]
+      },
+      {
+        "start": 100,
+        "end": 102,
+        "original": [
+          "        continuation = q_values[outcome].max() if outcome < state_count else 0.0\n"
+        ]
+      },
+      {
+        "start": 103,
+        "end": 104,
+        "original": [
+          "            reward + discount * continuation - q_values[state, action]\n"
+        ]
+      },
+      {
+        "start": 106,
+        "end": 107,
+        "original": []
+      },
+      {
+        "start": 108,
+        "end": 109,
+        "original": [
+          "            counts[state, action, slot] += 1\n"
+        ]
+      },
+      {
+        "start": 110,
+        "end": 117,
+        "original": [
+          "                index = int(random_tape[step, 7 + 2 * attempt] * state_count * ACTION_COUNT)\n",
+          "                sampled_state, sampled_action = divmod(index, ACTION_COUNT)\n",
+          "                row = counts[sampled_state, sampled_action]\n",
+          "                total = row.sum()\n",
+          "                if total == 0:\n"
+        ]
+      },
+      {
+        "start": 118,
+        "end": 122,
+        "original": [
+          "                sampled_slot = sample_slot(row / total, random_tape[step, 8 + 2 * attempt])\n"
+        ]
+      },
+      {
+        "start": 124,
+        "end": 125,
+        "original": [
+          "                continuation = (\n"
+        ]
+      },
+      {
+        "start": 129,
+        "end": 130,
+        "original": [
+          "                    sampled_reward + discount * continuation\n"
+        ]
+      }
+    ],
+    "local_renames": {
+      "rollout": {
+        "counts": "outcome_counts",
+        "elapsed": "post_pilot_step",
+        "plan_index": "planning_index",
+        "previous_plan_index": "previous_planning_index",
+        "slot": "outcome_slot"
+      },
+      "td_rollout": {
+        "counts": "outcome_counts",
+        "index": "sampled_row_index",
+        "row": "sampled_counts",
+        "total": "sampled_total",
+        "continuation": "continuation_value",
+        "slot": "outcome_slot"
+      }
+    }
+  },
+  "src/calibration.py": {
+    "executed_sha256": "14b2863e5484cd1bf7c1fe5a9f77ab38588534b87c93dbff0ffef96902ce4a6a",
+    "readable_sha256": "adb9cf594c0a1c625c2cd35244f1d41c72e923dd846c7e878d40f44cac68a9ef",
+    "reverse_edits": [
+      {
+        "start": 24,
+        "end": 32,
+        "original": [
+          "    counts = counts_from_log(source_log, state_count)\n",
+          "    totals = counts.sum(-1, keepdims=True)\n",
+          "    probabilities = np.divide(\n",
+          "        counts, totals, out=np.zeros_like(counts), where=totals > 0,\n"
+        ]
+      },
+      {
+        "start": 33,
+        "end": 34,
+        "original": [
+          "    for state, action in np.argwhere(totals[:, :, 0] == 0):\n"
+        ]
+      },
+      {
+        "start": 35,
+        "end": 36,
+        "original": [
+          "        probabilities[state, action, self_slot] = 1.0\n"
+        ]
+      },
+      {
+        "start": 39,
+        "end": 53,
+        "original": [
+          "    source_predictions = probabilities[states, :, observed_slots]\n",
+          "    predictions = np.einsum(\"cau,pu->cpa\", CHANNELS, source_predictions)\n",
+          "    selected_predictions = predictions[:, np.arange(len(pilot_log)), actions]\n",
+          "    likelihoods = np.log(0.995 * selected_predictions + 0.005 / (3 * state_count)).sum(-1)\n",
+          "    fitted_channel = CHANNELS[int(np.argmax(likelihoods))] if align else np.eye(ACTION_COUNT)\n",
+          "    aligned = apply_channel(probabilities, fitted_channel)\n",
+          "    supported = (totals[:, :, 0] > 0).all(1)[:, None, None]\n",
+          "    return mass * aligned * supported, fitted_channel\n",
+          "\n",
+          "\n"
+        ]
+      }
+    ],
+    "local_renames": {
+      "fit_prior": {
+        "counts": "source_counts",
+        "totals": "source_row_totals",
+        "probabilities": "source_probabilities",
+        "predictions": "candidate_predictions",
+        "likelihoods": "log_likelihoods",
+        "aligned": "aligned_probabilities",
+        "supported": "supported_states"
+      }
+    }
+  },
+  "src/environment.py": {
+    "executed_sha256": "1120af5ddfbdc94368a32f98f1a5033442c5bc9bc625d613c59d52a29a89f920",
+    "readable_sha256": "d2605645a5674d64c210d666606ce16f034b01fe759f908c3755f397117daa49",
+    "reverse_edits": [
+      {
+        "start": 30,
+        "end": 36,
+        "original": [
+          "        outcomes = [group * state_count + neighbor\n",
+          "                    for group in range(3) for neighbor in neighbors]\n"
+        ]
+      },
+      {
+        "start": 44,
+        "end": 45,
+        "original": [
+          "    description = [layout[i:i + side] for i in range(0, len(layout), side)]\n"
+        ]
+      },
+      {
+        "start": 46,
+        "end": 47,
+        "original": [
+          "        \"FrozenLake-v1\", desc=description, is_slippery=True,\n"
+        ]
+      },
+      {
+        "start": 55,
+        "end": 57,
+        "original": [
+          "                    slot = np.flatnonzero(slots[state] == outcome)\n",
+          "                    if len(slot) != 1:\n"
+        ]
+      },
+      {
+        "start": 58,
+        "end": 59,
+        "original": [
+          "                    probabilities[state, action, slot[0]] += probability\n"
+        ]
+      },
+      {
+        "start": 94,
+        "end": 97,
+        "original": [
+          "        slot = sample_slot(probabilities[state, action], random_tape[step, 1])\n",
+          "        observations[step] = (state, action, slot)\n",
+          "        outcome = slots[state, slot]\n"
+        ]
+      },
+      {
+        "start": 104,
+        "end": 104,
+        "original": [
+          "\n",
+          "\n"
+        ]
+      }
+    ],
+    "local_renames": {
+      "physical_kernel": {
+        "description": "map_rows",
+        "slot": "matching_slots"
+      },
+      "collect": {
+        "slot": "outcome_slot"
+      }
+    }
+  },
+  "src/planning.py": {
+    "executed_sha256": "a9ca7b809abbbcd9c1202a0351d72c200348b8fd89a746d49bc0e75b496af1bf",
+    "readable_sha256": "3c68346789adf591f308a0449998455a120ed9fac14f53a4cbca4254ffedcc92",
+    "reverse_edits": [
+      {
+        "start": 16,
+        "end": 17,
+        "original": []
+      },
+      {
+        "start": 19,
+        "end": 22,
+        "original": [
+          "            total = counts[state, action].sum()\n",
+          "            if total > 0:\n",
+          "                probabilities[state, action] = counts[state, action] / total\n"
+        ]
+      },
+      {
+        "start": 26,
+        "end": 27,
+        "original": [
+          "            reward = 0.0\n"
+        ]
+      },
+      {
+        "start": 29,
+        "end": 31,
+        "original": [
+          "                    reward += probabilities[state, action, slot]\n",
+          "            optimistic_rewards[state, action] = reward + bonus / np.sqrt(total + 1.0)\n"
+        ]
+      },
+      {
+        "start": 32,
+        "end": 33,
+        "original": []
+      },
+      {
+        "start": 36,
+        "end": 37,
+        "original": [
+          "                continuation = 0.0\n"
+        ]
+      },
+      {
+        "start": 40,
+        "end": 42,
+        "original": [
+          "                        continuation += probabilities[state, action, slot] * state_values[outcome]\n",
+          "                q_values[state, action] = optimistic_rewards[state, action] + discount * continuation\n"
+        ]
+      },
+      {
+        "start": 45,
+        "end": 45,
+        "original": [
+          "\n",
+          "\n"
+        ]
+      }
+    ],
+    "local_renames": {
+      "plan": {
+        "total": "row_total",
+        "reward": "goal_probability",
+        "continuation": "expected_continuation"
+      }
+    }
+  }
+}
